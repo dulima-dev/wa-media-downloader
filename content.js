@@ -14,9 +14,11 @@
   const UNAVAILABLE_GRACE_MS = 1500; // button missing this long → media unavailable
   const NAV_DELAY_MS = 250; // pause after moving to the previous item
   const MAX_REOPENS = 200; // safety cap on viewer re-opens per run
+  const DUP_STREAK_LIMIT = 5; // more than this many already-saved items in a row → ask stop/continue
 
   let running = false;
   let stopRequested = false;
+  let continueRequested = false;
 
   async function waitFor(fn, timeout = 10000, interval = 200) {
     const end = Date.now() + timeout;
@@ -28,10 +30,19 @@
     return null;
   }
 
+  // Full pointer + mouse sequence at the element's centre. Some WhatsApp lists
+  // (e.g. search results) react to pointer events rather than plain clicks.
   function realClick(el) {
-    for (const type of ['mousedown', 'mouseup', 'click']) {
-      el.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window }));
-    }
+    const r = el.getBoundingClientRect();
+    const opts = {
+      bubbles: true, cancelable: true, view: window, button: 0, buttons: 1,
+      clientX: r.left + r.width / 2, clientY: r.top + r.height / 2
+    };
+    el.dispatchEvent(new PointerEvent('pointerdown', { ...opts, pointerType: 'mouse', isPrimary: true }));
+    el.dispatchEvent(new MouseEvent('mousedown', opts));
+    el.dispatchEvent(new PointerEvent('pointerup', { ...opts, buttons: 0, pointerType: 'mouse', isPrimary: true }));
+    el.dispatchEvent(new MouseEvent('mouseup', { ...opts, buttons: 0 }));
+    el.dispatchEvent(new MouseEvent('click', { ...opts, buttons: 0, detail: 1 }));
   }
 
   function byLabel(root, labels) {
@@ -77,14 +88,62 @@
       row = await waitFor(() => findRow(name), 8000);
     }
     if (!row) throw new Error(`Chat "${name}" not found`);
-    realClick($(WA_SEL.chatRowClickable, row) || row);
 
-    const ok = await waitFor(() => $(WA_SEL.headerTitle)?.textContent.trim() === name, 8000);
+    const isOpen = () => $(WA_SEL.headerTitle)?.textContent.trim() === name;
+    // Click targets, innermost first: events bubble up, so clicking an outer
+    // element never reaches a handler that sits on an inner one (this is the
+    // case for search results).
+    const targets = (r) => {
+      const rect = r.getBoundingClientRect();
+      const atCentre = document.elementFromPoint(rect.left + rect.width / 2, rect.top + rect.height / 2);
+      return [
+        $$(WA_SEL.chatRowTitle, r).find((s) => s.getAttribute('title') === name),
+        atCentre && r.contains(atCentre) ? atCentre : null,
+        $(WA_SEL.chatRowClickable, r),
+        r
+      ].filter(Boolean);
+    };
+
+    let ok = false;
+    for (let i = 0; !ok && i < 4; i++) {
+      const r = findRow(name) || row;
+      if (!r.isConnected) break;
+      r.scrollIntoView({ block: 'center' });
+      const t = targets(r)[i];
+      if (!t) continue;
+      log(`openChat: clicking target ${i}`, t);
+      realClick(t);
+      ok = !!(await waitFor(isOpen, 2500));
+    }
+    // Last resort for search: keyboard into the first result and press Enter.
+    if (!ok && usedSearch) {
+      const input = $(WA_SEL.searchInput);
+      if (input) {
+        log('openChat: falling back to keyboard');
+        input.focus();
+        const key = (k, code, keyCode) =>
+          input.dispatchEvent(new KeyboardEvent('keydown', { key: k, code, keyCode, which: keyCode, bubbles: true }));
+        key('Enter', 'Enter', 13);
+        ok = !!(await waitFor(isOpen, 2000));
+        if (!ok) {
+          key('ArrowDown', 'ArrowDown', 40);
+          await sleep(200);
+          const focused = document.activeElement;
+          if (focused && focused !== input) {
+            focused.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true }));
+          }
+          ok = !!(await waitFor(isOpen, 2500));
+        }
+      }
+    }
     if (usedSearch) {
       const input = $(WA_SEL.searchInput);
       if (input) setInputValue(input, '');
     }
-    if (!ok) throw new Error(`Could not open chat "${name}"`);
+    if (!ok) {
+      const shown = $(WA_SEL.headerTitle)?.textContent.trim();
+      throw new Error(`Could not open chat "${name}"` + (shown ? ` (header shows "${shown}")` : ''));
+    }
   }
 
   // ---------- gallery / viewer ----------
@@ -228,7 +287,10 @@
     const maxAttempts = retry ? MAX_ATTEMPTS : 1;
     running = true;
     stopRequested = false;
-    const p = { downloaded: 0, alreadySaved: 0, skipped: 0, status: 'Opening chat…', done: false };
+    continueRequested = false;
+    let dupStreak = 0; // consecutive already-saved items
+    let askedAboutDups = false; // only ask once per run
+    const p = { downloaded: 0, alreadySaved: 0, skipped: 0, status: 'Opening chat…', done: false, awaitingDecision: false };
     report(p);
     try {
       await openChat(chat);
@@ -273,11 +335,27 @@
         }
         if (stopRequested) break;
 
-        if (result === 'new') p.downloaded++;
-        else if (result === 'duplicate') p.alreadySaved++;
-        else p.skipped++;
+        if (result === 'new') { p.downloaded++; dupStreak = 0; }
+        else if (result === 'duplicate') { p.alreadySaved++; dupStreak++; }
+        else p.skipped++; // a failed item doesn't break the streak
         p.status = `Working… ${p.downloaded} new, ${p.alreadySaved} already saved, ${p.skipped} failed`;
         report(p);
+
+        // Lots of already-saved items in a row usually means everything older
+        // was downloaded in a previous run: let the user decide whether to go on.
+        if (!askedAboutDups && dupStreak > DUP_STREAK_LIMIT) {
+          askedAboutDups = true;
+          continueRequested = false;
+          p.awaitingDecision = true;
+          p.status = `${dupStreak} already-saved items in a row — older media is probably already downloaded. Stop or continue?`;
+          report(p);
+          log(`paused after ${dupStreak} consecutive duplicates`);
+          while (!stopRequested && !continueRequested) await sleep(200);
+          p.awaitingDecision = false;
+          if (stopRequested) break;
+          p.status = `Continuing… ${p.downloaded} new, ${p.alreadySaved} already saved, ${p.skipped} failed`;
+          report(p);
+        }
 
         const nav = await goPrevious();
         if (nav === false) {
@@ -295,6 +373,7 @@
       const close = m && byLabel(m, WA_SEL.viewerLabels.close);
       if (close) close.click();
       running = false;
+      p.awaitingDecision = false;
       p.done = true;
       report(p);
     }
@@ -308,6 +387,9 @@
       sendResponse({ ok: !alreadyRunning });
     } else if (msg.type === 'stop') {
       stopRequested = true;
+      sendResponse({ ok: true });
+    } else if (msg.type === 'continue') {
+      continueRequested = true;
       sendResponse({ ok: true });
     } else if (msg.type === 'ping') sendResponse({ ok: true, running });
   });

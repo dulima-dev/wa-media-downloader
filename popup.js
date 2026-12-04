@@ -13,6 +13,7 @@ function renderProgress(p) {
     : p.status;
   $('start').disabled = !p.done;
   $('stop').disabled = !!p.done;
+  $('decision').hidden = !(p.awaitingDecision && !p.done);
 }
 
 async function loadChats() {
@@ -74,6 +75,14 @@ $('start').addEventListener('click', async () => {
 });
 
 $('stop').addEventListener('click', () => chrome.runtime.sendMessage({ type: 'stopRun' }));
+$('decisionStop').addEventListener('click', () => {
+  $('decision').hidden = true;
+  chrome.runtime.sendMessage({ type: 'stopRun' });
+});
+$('decisionContinue').addEventListener('click', () => {
+  $('decision').hidden = true;
+  chrome.runtime.sendMessage({ type: 'continueRun' });
+});
 
 $('reset').addEventListener('click', async () => {
   const chat = $('chat').value.trim();

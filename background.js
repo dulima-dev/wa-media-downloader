@@ -118,6 +118,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         sendResponse({ ok: true });
         break;
       }
+      case 'continueRun': {
+        const run = await getRun();
+        if (run?.tabId) await chrome.tabs.sendMessage(run.tabId, { type: 'continue' }).catch(() => {});
+        sendResponse({ ok: true });
+        break;
+      }
       case 'listChats': {
         await ensureContentScript(msg.tabId);
         sendResponse(await chrome.tabs.sendMessage(msg.tabId, { type: 'listChats' }));
@@ -152,6 +158,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
       case 'progress': {
         const { type, ...progress } = msg;
         await setProgress(progress);
+        // Flag the toolbar icon while the run waits for a stop/continue answer.
+        await chrome.action.setBadgeText({ text: progress.awaitingDecision ? '?' : '' });
+        if (progress.awaitingDecision) await chrome.action.setBadgeBackgroundColor({ color: '#f0a020' });
         if (progress.done) {
           const run = await getRun();
           if (run) await chrome.storage.session.set({ run: { ...run, active: false } });
