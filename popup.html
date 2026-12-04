@@ -2,38 +2,70 @@
 <html>
 <head>
   <meta charset="utf-8">
+  <meta name="color-scheme" content="light dark">
   <link rel="stylesheet" href="popup.css">
+  <script src="theme.js"></script>
 </head>
 <body>
-  <h1>WhatsApp Media Downloader</h1>
+  <header class="top">
+    <img src="icons/icon48.png" alt="" width="32" height="32">
+    <div class="brand">
+      <h1>Media Downloader</h1>
+      <span class="subtitle">for WhatsApp Web</span>
+    </div>
+    <button id="openWa" class="icon-btn" title="Open WhatsApp Web">WhatsApp ↗</button>
+    <button id="themeToggle" class="theme-btn" title="Switch to dark mode" aria-label="Switch to dark mode">
+      <svg class="moon" viewBox="0 0 24 24" fill="currentColor"><path d="M20.5 14.6A8.5 8.5 0 0 1 9.4 3.5a8.5 8.5 0 1 0 11.1 11.1z"/></svg>
+      <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2" fill="currentColor" stroke="none"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg>
+    </button>
+  </header>
 
-  <button id="openWa" class="secondary">Open WhatsApp Web</button>
+  <section class="card">
+    <label for="chat">Chat</label>
+    <input id="chat" list="chatList" placeholder="Exact chat name" autocomplete="off">
+    <datalist id="chatList"></datalist>
 
-  <label for="chat">Chat</label>
-  <input id="chat" list="chatList" placeholder="Exact chat name" autocomplete="off">
-  <datalist id="chatList"></datalist>
+    <label for="folder">Folder inside Downloads</label>
+    <input id="folder" placeholder="DogDaycare">
+    <p class="hint path">~/Downloads/<b id="folderPreview">DogDaycare</b>/YYYY-MM-DD/</p>
+  </section>
 
-  <label for="folder">Folder inside Downloads</label>
-  <input id="folder" placeholder="DogDaycare">
-  <p class="hint">Saved to ~/Downloads/<span id="folderPreview">DogDaycare</span>/YYYY-MM-DD/</p>
+  <section class="card">
+    <label class="check">
+      <input type="checkbox" id="retry" checked>
+      <span>
+        Retry items that fail to load
+        <small>Up to 3 tries. Off: skip an item after the first failure.</small>
+      </span>
+    </label>
+  </section>
 
-  <label class="check"><input type="checkbox" id="retry" checked> Retry items that fail to load (up to 3 tries)</label>
-  <p class="hint">Unchecked: an item that doesn't download on the first try is skipped.</p>
-
-  <div class="row">
-    <button id="start">Download new media</button>
+  <div class="actions">
+    <button id="start" class="primary">Download new media</button>
     <button id="stop" class="danger" disabled>Stop</button>
   </div>
 
-  <p id="status" class="status"></p>
+  <section id="statusCard" class="status-card" hidden>
+    <p id="status" class="status"></p>
+    <div class="stats">
+      <span class="stat new"><b id="statNew">0</b> new</span>
+      <span class="stat saved"><b id="statSaved">0</b> already saved</span>
+      <span class="stat failed"><b id="statFailed">0</b> failed</span>
+    </div>
+  </section>
 
   <div id="decision" class="decision" hidden>
     <button id="decisionStop" class="danger">Stop here</button>
-    <button id="decisionContinue">Keep going</button>
+    <button id="decisionContinue" class="primary">Keep going</button>
   </div>
 
-  <p class="hint">Turn off Chrome's “Ask where to save each file before downloading” setting, or Chrome will show a save dialog for every file.</p>
-  <button id="reset" class="link">Forget download history for this chat</button>
+  <footer>
+    <p class="hint">Turn off Chrome's “Ask where to save each file before downloading”, or Chrome will show a save dialog for every file.</p>
+    <div class="footer-row">
+      <button id="reset" class="link">Forget download history for this chat</button>
+      <span id="version" class="version"></span>
+    </div>
+  </footer>
 
   <script src="popup.js"></script>
 </body>

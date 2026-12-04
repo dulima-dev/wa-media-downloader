@@ -32,7 +32,7 @@ Saved files end up grouped by the day they were sent:
 4. In `chrome://settings/downloads`, turn **off** "Ask where to save each file before downloading".
 
 ## Use
-1. Click the extension icon, then **Open WhatsApp Web** (log in if you need to).
+1. Click the extension icon, then **WhatsApp ↗** in the popup's header to open WhatsApp Web (log in if you need to).
 2. Type or pick the chat name and set the folder name inside Downloads (default `DogDaycare`).
 3. Optionally tick **Retry items that fail to load** (up to 3 tries per item; unticked = skip on first failure).
 4. Click **Download new media**.
@@ -43,7 +43,12 @@ The extension opens the chat's *Media, links and docs* gallery, starts from the 
 - **Unavailable** (e.g. old media WhatsApp can no longer load) → skipped and the run continues.
   If WhatsApp closes the viewer after a broken video, the extension reopens the gallery and carries on.
 
+If more than 5 items in a row turn out to be already saved, the run pauses and asks whether to **Stop here** or **Keep going**:
+that usually means everything older was downloaded in an earlier run. The toolbar icon shows a **?** badge while it waits.
+
 Press **Stop** to end a run early. **Forget download history for this chat** makes the next run download everything again.
+
+The popup follows your system's light or dark mode; the moon/sun button in its header switches between them.
 
 ## How "already downloaded" is tracked
 The history lives in the extension's `chrome.storage.local` (one `seen:<chat name>` list of `filename|size` entries),

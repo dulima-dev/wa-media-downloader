@@ -6,14 +6,28 @@ async function findWaTab() {
   return tab || null;
 }
 
+// A plain message in the status card (no counters).
+function showMessage(text) {
+  $('statusCard').hidden = false;
+  $('statusCard').classList.remove('asking');
+  $('status').textContent = text;
+  $('statusCard').querySelector('.stats').hidden = true;
+}
+
 function renderProgress(p) {
   if (!p) return;
-  $('status').textContent = p.done
-    ? `${p.status} (${p.downloaded || 0} new, ${p.alreadySaved || 0} already saved, ${p.skipped || 0} failed)`
-    : p.status;
+  const asking = !!(p.awaitingDecision && !p.done);
+  $('statusCard').hidden = false;
+  $('statusCard').classList.toggle('asking', asking);
+  $('status').textContent = p.status;
+  const hasCounts = p.downloaded != null;
+  $('statusCard').querySelector('.stats').hidden = !hasCounts;
+  $('statNew').textContent = p.downloaded || 0;
+  $('statSaved').textContent = p.alreadySaved || 0;
+  $('statFailed').textContent = p.skipped || 0;
   $('start').disabled = !p.done;
   $('stop').disabled = !!p.done;
-  $('decision').hidden = !(p.awaitingDecision && !p.done);
+  $('decision').hidden = !asking;
 }
 
 async function loadChats() {
@@ -31,6 +45,7 @@ async function loadChats() {
 }
 
 async function init() {
+  $('version').textContent = 'v' + chrome.runtime.getManifest().version;
   const { chat = '', folder = 'DogDaycare', retry = true } = await chrome.storage.local.get(['chat', 'folder', 'retry']);
   $('chat').value = chat;
   $('retry').checked = retry;
@@ -39,7 +54,7 @@ async function init() {
 
   const { progress, run } = await chrome.storage.session.get(['progress', 'run']);
   if (run?.active) renderProgress(progress);
-  else if (progress) $('status').textContent = progress.done ? `Last run: ${progress.status} (${progress.downloaded} downloaded)` : '';
+  else if (progress?.done) renderProgress({ ...progress, status: `Last run: ${progress.status}` });
 
   loadChats();
 }
@@ -61,16 +76,18 @@ $('folder').addEventListener('input', () => {
 $('start').addEventListener('click', async () => {
   const chat = $('chat').value.trim();
   const folder = $('folder').value.trim() || 'DogDaycare';
-  if (!chat) { $('status').textContent = 'Pick a chat first.'; return; }
+  if (!chat) { showMessage('Pick a chat first.'); return; }
   const tab = await findWaTab();
-  if (!tab) { $('status').textContent = 'Open WhatsApp Web first.'; return; }
+  if (!tab) { showMessage('Open WhatsApp Web first.'); return; }
 
   const retry = $('retry').checked;
   await chrome.storage.local.set({ chat, folder, retry });
   renderProgress({ status: 'Starting…', done: false });
   const res = await chrome.runtime.sendMessage({ type: 'startRun', chat, folder, retry, tabId: tab.id });
   if (res && res.ok === false) {
-    renderProgress({ status: res.error ? 'Error: ' + res.error : 'A run is already in progress.', done: true, downloaded: 0, skipped: 0 });
+    showMessage(res.error ? 'Error: ' + res.error : 'A run is already in progress.');
+    $('start').disabled = false;
+    $('stop').disabled = true;
   }
 });
 
@@ -88,7 +105,7 @@ $('reset').addEventListener('click', async () => {
   const chat = $('chat').value.trim();
   if (!chat) return;
   await chrome.runtime.sendMessage({ type: 'resetHistory', chat });
-  $('status').textContent = `History cleared for "${chat}". Next run downloads everything.`;
+  showMessage(`History cleared for "${chat}". Next run downloads everything.`);
 });
 
 chrome.storage.onChanged.addListener((changes, area) => {

@@ -338,7 +338,7 @@
         if (result === 'new') { p.downloaded++; dupStreak = 0; }
         else if (result === 'duplicate') { p.alreadySaved++; dupStreak++; }
         else p.skipped++; // a failed item doesn't break the streak
-        p.status = `Working… ${p.downloaded} new, ${p.alreadySaved} already saved, ${p.skipped} failed`;
+        p.status = `Downloading… item ${item} done`;
         report(p);
 
         // Lots of already-saved items in a row usually means everything older
@@ -353,7 +353,7 @@
           while (!stopRequested && !continueRequested) await sleep(200);
           p.awaitingDecision = false;
           if (stopRequested) break;
-          p.status = `Continuing… ${p.downloaded} new, ${p.alreadySaved} already saved, ${p.skipped} failed`;
+          p.status = 'Continuing…';
           report(p);
         }
 
