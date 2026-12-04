@@ -59,7 +59,7 @@ This project is not affiliated with, endorsed by, or connected to WhatsApp or Me
 It only automates the WhatsApp Web interface in your own browser, for chats you already have access to.
 
 ## Developer
-Jorge — [jorge.aral@live.com](mailto:jorge.aral@live.com) · [github.com/jorgearal](https://github.com/jorgearal)
+Jorge — [contact@dulima.dev](mailto:contact@dulima.dev) · [github.com/dulima-dev](https://github.com/dulima-dev)
 
 ## License
 [MIT](LICENSE)
