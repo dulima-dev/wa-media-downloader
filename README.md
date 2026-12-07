@@ -35,7 +35,7 @@ Saved files end up grouped by the day they were sent:
 1. Click the extension icon, then **WhatsApp ↗** in the popup's header to open WhatsApp Web (log in if you need to).
 2. Type or pick the chat name and set the folder name inside Downloads (default `DogDaycare`).
 3. Optionally tick **Retry items that fail to load** (up to 3 tries per item; unticked = skip on first failure).
-4. Click **Download new media**.
+4. Click **Download new media**. If WhatsApp Web isn't open, or its tab isn't the one in front, the extension opens it or switches to it first, then waits for it to load.
 
 The extension opens the chat's *Media, links and docs* gallery, starts from the newest item and walks back to the oldest one:
 - **Already saved** → skipped (no duplicate file).

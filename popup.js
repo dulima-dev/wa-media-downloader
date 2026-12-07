@@ -1,5 +1,4 @@
 const $ = (id) => document.getElementById(id);
-const WA_URL = 'https://web.whatsapp.com/';
 
 async function findWaTab() {
   const [tab] = await chrome.tabs.query({ url: 'https://web.whatsapp.com/*' });
@@ -59,15 +58,7 @@ async function init() {
   loadChats();
 }
 
-$('openWa').addEventListener('click', async () => {
-  const tab = await findWaTab();
-  if (tab) {
-    await chrome.tabs.update(tab.id, { active: true });
-    await chrome.windows.update(tab.windowId, { focused: true });
-  } else {
-    await chrome.tabs.create({ url: WA_URL });
-  }
-});
+$('openWa').addEventListener('click', () => chrome.runtime.sendMessage({ type: 'focusWa' }));
 
 $('folder').addEventListener('input', () => {
   $('folderPreview').textContent = $('folder').value.trim() || 'DogDaycare';
@@ -77,13 +68,13 @@ $('start').addEventListener('click', async () => {
   const chat = $('chat').value.trim();
   const folder = $('folder').value.trim() || 'DogDaycare';
   if (!chat) { showMessage('Pick a chat first.'); return; }
-  const tab = await findWaTab();
-  if (!tab) { showMessage('Open WhatsApp Web first.'); return; }
 
   const retry = $('retry').checked;
   await chrome.storage.local.set({ chat, folder, retry });
   renderProgress({ status: 'Starting…', done: false });
-  const res = await chrome.runtime.sendMessage({ type: 'startRun', chat, folder, retry, tabId: tab.id });
+  // The background brings WhatsApp Web to the front (opening it if needed),
+  // which may close this popup; the run carries on regardless.
+  const res = await chrome.runtime.sendMessage({ type: 'startRun', chat, folder, retry });
   if (res && res.ok === false) {
     showMessage(res.error ? 'Error: ' + res.error : 'A run is already in progress.');
     $('start').disabled = false;

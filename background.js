@@ -92,6 +92,53 @@ chrome.downloads.onChanged.addListener(async (delta) => {
   }
 });
 
+const WA_URL = 'https://web.whatsapp.com/';
+const TAB_LOAD_TIMEOUT_MS = 30000;
+
+function waitForTabComplete(tabId) {
+  return new Promise((resolve, reject) => {
+    const done = (fn, arg) => {
+      clearTimeout(timer);
+      chrome.tabs.onUpdated.removeListener(onUpdated);
+      chrome.tabs.onRemoved.removeListener(onRemoved);
+      fn(arg);
+    };
+    const onUpdated = (id, info) => { if (id === tabId && info.status === 'complete') done(resolve); };
+    const onRemoved = (id) => { if (id === tabId) done(reject, new Error('The WhatsApp Web tab was closed')); };
+    const timer = setTimeout(() => done(reject, new Error('WhatsApp Web took too long to load')), TAB_LOAD_TIMEOUT_MS);
+    chrome.tabs.onUpdated.addListener(onUpdated);
+    chrome.tabs.onRemoved.addListener(onRemoved);
+    // It may have finished loading before the listeners were attached.
+    chrome.tabs.get(tabId).then((t) => { if (t.status === 'complete') done(resolve); }, () => {});
+  });
+}
+
+// Bring the WhatsApp Web tab to the front, opening it if there is none,
+// and wait until the page has loaded.
+async function focusWaTab() {
+  let [tab] = await chrome.tabs.query({ url: 'https://web.whatsapp.com/*' });
+  if (tab) {
+    tab = await chrome.tabs.update(tab.id, { active: true });
+    await chrome.windows.update(tab.windowId, { focused: true });
+  } else {
+    tab = await chrome.tabs.create({ url: WA_URL, active: true });
+  }
+  if (tab.status !== 'complete' || tab.discarded) await waitForTabComplete(tab.id);
+  return tab;
+}
+
+// chrome.action.openPopup needs Chrome 127+ and a browser window to anchor to.
+// It fails if Chrome is minimised or has no window; the badge still flags the run.
+async function reopenPopup(tabId) {
+  if (!chrome.action.openPopup) return;
+  try {
+    const windowId = tabId ? (await chrome.tabs.get(tabId)).windowId : undefined;
+    await chrome.action.openPopup(windowId ? { windowId } : {});
+  } catch (e) {
+    console.warn('Could not reopen the popup:', e.message);
+  }
+}
+
 async function ensureContentScript(tabId) {
   try {
     await chrome.tabs.sendMessage(tabId, { type: 'ping' });
@@ -105,11 +152,24 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
     switch (msg.type) {
       case 'startRun': {
         const folder = sanitizeFolder(msg.folder);
-        await chrome.storage.session.set({ run: { active: true, chat: msg.chat, folder, tabId: msg.tabId } });
+        await setProgress({ status: 'Opening WhatsApp Web…', done: false });
+        let tab;
+        try {
+          tab = await focusWaTab();
+        } catch (e) {
+          await setProgress({ status: 'Error: ' + e.message, done: true });
+          throw e;
+        }
+        await chrome.storage.session.set({ run: { active: true, chat: msg.chat, folder, tabId: tab.id } });
         await setProgress({ downloaded: 0, skipped: 0, status: 'Starting…', done: false });
-        await ensureContentScript(msg.tabId);
-        const res = await chrome.tabs.sendMessage(msg.tabId, { type: 'start', chat: msg.chat, retry: msg.retry !== false });
+        await ensureContentScript(tab.id);
+        const res = await chrome.tabs.sendMessage(tab.id, { type: 'start', chat: msg.chat, retry: msg.retry !== false });
         sendResponse(res);
+        break;
+      }
+      case 'focusWa': {
+        await focusWaTab();
+        sendResponse({ ok: true });
         break;
       }
       case 'stopRun': {
@@ -161,10 +221,10 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
         // Flag the toolbar icon while the run waits for a stop/continue answer.
         await chrome.action.setBadgeText({ text: progress.awaitingDecision ? '?' : '' });
         if (progress.awaitingDecision) await chrome.action.setBadgeBackgroundColor({ color: '#f0a020' });
-        if (progress.done) {
-          const run = await getRun();
-          if (run) await chrome.storage.session.set({ run: { ...run, active: false } });
-        }
+        const run = await getRun();
+        if (progress.done && run) await chrome.storage.session.set({ run: { ...run, active: false } });
+        // Bring the popup back when the run finishes or needs an answer.
+        if (progress.done || progress.awaitingDecision) await reopenPopup(run?.tabId);
         sendResponse({ ok: true });
         break;
       }

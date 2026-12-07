@@ -14,6 +14,7 @@
   const UNAVAILABLE_GRACE_MS = 1500; // button missing this long → media unavailable
   const NAV_DELAY_MS = 250; // pause after moving to the previous item
   const MAX_REOPENS = 200; // safety cap on viewer re-opens per run
+  const CHATS_LOAD_TIMEOUT_MS = 60000; // a fresh tab may still be syncing or showing the QR code
   const DUP_STREAK_LIMIT = 5; // more than this many already-saved items in a row → ask stop/continue
 
   let running = false;
@@ -293,6 +294,16 @@
     const p = { downloaded: 0, alreadySaved: 0, skipped: 0, status: 'Opening chat…', done: false, awaitingDecision: false };
     report(p);
     try {
+      // A freshly opened tab needs a while before the chat list shows up.
+      if (!$(WA_SEL.chatList)) {
+        p.status = 'Waiting for WhatsApp to load…';
+        report(p);
+        if (!(await waitFor(() => $(WA_SEL.chatList), CHATS_LOAD_TIMEOUT_MS, 500))) {
+          throw new Error('WhatsApp did not finish loading. Are you logged in?');
+        }
+      }
+      p.status = 'Opening chat…';
+      report(p);
       await openChat(chat);
       p.status = 'Opening media…';
       report(p);
