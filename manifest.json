@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "WhatsApp Media Downloader",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Download new photos and videos from a WhatsApp Web chat into a dated folder under Downloads.",
   "author": { "email": "contact@dulima.dev" },
   "homepage_url": "https://github.com/dulima-dev/wa-media-downloader",
