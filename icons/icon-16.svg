@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 128 128">
+  <!-- 16px icon: same design without black borders (they blur at this size); arrow lines are 1px, aligned to the pixel grid -->
+  <rect x="4" y="4" width="120" height="120" rx="26" fill="#ffffff" stroke="#e4dcf7" stroke-width="8"/>
+  <text x="9" y="79" font-size="80" font-family="'Avenir Next', 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-style="italic" textLength="57" lengthAdjust="spacingAndGlyphs" fill="#25d366">W</text>
+  <!-- line-style download arrow: shaft from under the D's stem, open arrowhead, tray line -->
+  <path d="M76 70 V107" stroke="#25d366" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M67.5 98.5 L76 107 L84.5 98.5" stroke="#25d366" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M65 116 H87" stroke="#25d366" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <g transform="translate(0 79) skewX(-8) translate(0 -79)" stroke-linejoin="miter">
+    <!-- the D on top, covering the top of the arrow shaft -->
+    <path d="M77.5 23 V79" stroke="#6b2bd9" stroke-width="15"/>
+    <path d="M70 30.5 H92 C101.94 30.5 110 39.68 110 51 C110 62.32 101.94 71.5 92 71.5 H70" fill="none" stroke="#6b2bd9" stroke-width="15"/>
+  </g>
+</svg>

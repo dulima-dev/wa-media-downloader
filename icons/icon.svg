@@ -1,7 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <!-- Detailed icon (48px and up): purple "W", WhatsApp-green "D", small download badge bottom-right -->
+  <!-- Detailed icon (48px and up): WhatsApp-green "W" and purple "D", each with a black border; a green line-style download arrow runs down from the D stem -->
   <rect x="4" y="4" width="120" height="120" rx="28" fill="#ffffff" stroke="#e4dcf7" stroke-width="3"/>
-  <text x="9" y="95" font-size="88" font-family="'Avenir Next', 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-style="italic" textLength="108" lengthAdjust="spacingAndGlyphs"><tspan fill="#6b2bd9">W</tspan><tspan fill="#25d366">D</tspan></text>
-  <circle cx="104" cy="102" r="16" fill="#128c7e" stroke="#ffffff" stroke-width="4"/>
-  <path d="M104 93.5 V110 M97.8 104 L104 110.2 L110.2 104" fill="none" stroke="#ffffff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="9" y="79" font-size="80" font-family="'Avenir Next', 'Helvetica Neue', Arial, sans-serif" font-weight="800" font-style="italic" textLength="57" lengthAdjust="spacingAndGlyphs" fill="#25d366" stroke="#000000" stroke-width="4" stroke-linejoin="round" paint-order="stroke">W</text>
+  <!-- line-style download arrow: shaft from under the D's stem, open arrowhead, tray line -->
+  <path d="M77.5 70 V107" stroke="#25d366" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M69 98.5 L77.5 107 L86 98.5" stroke="#25d366" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <path d="M66.5 116 H88.5" stroke="#25d366" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+  <g transform="translate(0 79) skewX(-8) translate(0 -79)" stroke-linejoin="miter">
+    <!-- the D on top, covering the top of the arrow shaft -->
+    <path d="M77.5 21 V81" stroke="#000000" stroke-width="19"/>
+    <path d="M68 30.5 H92 C101.94 30.5 110 39.68 110 51 C110 62.32 101.94 71.5 92 71.5 H68" fill="none" stroke="#000000" stroke-width="19"/>
+    <path d="M77.5 23 V79" stroke="#6b2bd9" stroke-width="15"/>
+    <path d="M70 30.5 H92 C101.94 30.5 110 39.68 110 51 C110 62.32 101.94 71.5 92 71.5 H70" fill="none" stroke="#6b2bd9" stroke-width="15"/>
+  </g>
 </svg>
